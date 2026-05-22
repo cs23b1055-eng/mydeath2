@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DataForge — AI Dataset Generation Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Fira+Code:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #06080f;
+  --bg2: #0a0d18;
+  --surface: rgba(255,255,255,0.03);
+  --surface2: rgba(255,255,255,0.06);
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #e8eaf2;
+  --muted: rgba(255,255,255,0.35);
+  --muted2: rgba(255,255,255,0.18);
+
+  /* Mode accents */
+  --c-text:  #4f8ef7;
+  --c-image: #a855f7;
+  --c-audio: #10d98a;
+  --c-video: #f59e0b;
+
+  --glow-text:  0 0 28px rgba(79,142,247,0.35);
+  --glow-image: 0 0 28px rgba(168,85,247,0.35);
+  --glow-audio: 0 0 28px rgba(16,217,138,0.35);
+  --glow-video: 0 0 28px rgba(245,158,11,0.35);
+
+  --accent: var(--c-text);
+  --glow: var(--glow-text);
+  --accent-dim: rgba(79,142,247,0.12);
+}
+
+body.mode-text  { --accent: var(--c-text);  --glow: var(--glow-text);  --accent-dim: rgba(79,142,247,0.12); }
+body.mode-image { --accent: var(--c-image); --glow: var(--glow-image); --accent-dim: rgba(168,85,247,0.12); }
+body.mode-audio { --accent: var(--c-audio); --glow: var(--glow-audio); --accent-dim: rgba(16,217,138,0.12); }
+body.mode-video { --accent: var(--c-video); --glow: var(--glow-video); --accent-dim: rgba(245,158,11,0.12); }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* Animated grid background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 0%, transparent 100%);
+}
+
+/* Radial glow at top */
+body::after {
+  content: '';
+  position: fixed;
+  top: -200px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 900px;
+  height: 500px;
+  background: radial-gradient(ellipse, var(--accent-dim) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+  transition: background 0.5s ease;
+}
+
+/* ── HEADER ─────────────────────────────── */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  padding: 0 2rem;
+  gap: 2rem;
+  background: rgba(6,8,15,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 0 var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+  color: inherit;
+  flex-shrink: 0;
+}
+
+.brand-mark {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--accent), rgba(79,142,247,0.5));
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: #fff;
+  border-radius: 8px;
+  box-shadow: var(--glow);
+  transition: box-shadow 0.4s;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+.brand-mark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent 60%);
+}
+
+.brand-name {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.brand-ver {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.55rem;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+}
+
+.header-sep {
+  width: 1px;
+  height: 24px;
+  background: var(--border2);
+  flex-shrink: 0;
+}
+
+/* ── TAB NAV ─────────────────────────────── */
+.tab-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 1.1rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 6px;
+  transition: all 0.2s;
+  font-family: 'Syne', sans-serif;
+}
+.tab:hover { color: var(--text); background: var(--surface2); }
+
+.tab-text.active  { color: var(--c-text);  background: rgba(79,142,247,0.1);  border-color: rgba(79,142,247,0.25); }
+.tab-image.active { color: var(--c-image); background: rgba(168,85,247,0.1); border-color: rgba(168,85,247,0.25); }
+.tab-audio.active { color: var(--c-audio); background: rgba(16,217,138,0.1); border-color: rgba(16,217,138,0.25); }
+.tab-video.active { color: var(--c-video); background: rgba(245,158,11,0.1);  border-color: rgba(245,158,11,0.25); }
+
+.tab-icon { font-size: 0.9rem; }
+.tab-fmt {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.48rem;
+  opacity: 0.5;
+  letter-spacing: 0.05em;
+}
+
+.header-status {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.6rem;
+  color: var(--muted);
+}
+.hstatus-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: #10d98a;
+  box-shadow: 0 0 6px #10d98a;
+  animation: pulse-green 2s ease-in-out infinite;
+}
+@keyframes pulse-green {
+  0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+}
+
+/* ── LAYOUT ─────────────────────────────── */
+.section { display: none; position: relative; z-index: 1; }
+.section.active { display: block; animation: fadein 0.25s ease; }
+@keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.workspace {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  min-height: calc(100vh - 60px - 48px);
+}
+
+/* ── SIDEBAR ─────────────────────────────── */
+.sidebar {
+  border-right: 1px solid var(--border);
+  padding: 1.5rem 1.4rem;
+  background: rgba(6,8,15,0.6);
+  backdrop-filter: blur(10px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}
+.sidebar::-webkit-scrollbar { width: 3px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.sidebar-section { display: flex; flex-direction: column; gap: 0.55rem; }
+
+.sidebar-label {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sidebar-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.sidebar-label .lv {
+  font-size: 0.7rem;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Topic textarea */
+.topic-input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  font-family: 'Syne', sans-serif;
+  font-size: 0.875rem;
+  color: var(--text);
+  resize: vertical;
+  min-height: 88px;
+  outline: none;
+  transition: all 0.2s;
+  line-height: 1.5;
+}
+.topic-input::placeholder { color: var(--muted2); font-size: 0.8rem; }
+.topic-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim), var(--glow);
+  background: rgba(255,255,255,0.05);
+}
+
+.topic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.chip {
+  font-size: 0.62rem;
+  font-family: 'Fira Code', monospace;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  color: var(--muted);
+  padding: 0.22rem 0.6rem;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.chip:hover {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Format checkboxes */
+.fmt-grid { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+
+.fmt-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  background: var(--surface);
+  transition: all 0.15s;
+  user-select: none;
+}
+.fmt-check input { display: none; }
+.fmt-check .box {
+  width: 13px; height: 13px;
+  border: 1.5px solid var(--border2);
+  border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  font-size: 8px;
+  transition: all 0.15s;
+}
+.fmt-check span {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.62rem;
+  color: var(--muted);
+}
+.fmt-check:has(input:checked) { background: var(--accent-dim); border-color: var(--accent); }
+.fmt-check:has(input:checked) .box { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fmt-check:has(input:checked) span { color: var(--accent); }
+.fmt-check:has(input:checked) .box::after { content: '✓'; }
+
+/* Size selector */
+.size-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.35rem;
+}
+.size-opt {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 0.55rem 0.2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: 'Syne', sans-serif;
+  color: var(--muted);
+}
+.size-opt .size-name { font-weight: 800; font-size: 0.75rem; display: block; color: var(--text); }
+.size-opt .size-desc { font-size: 0.48rem; font-family: 'Fira Code', monospace; color: var(--muted2); line-height: 1.5; }
+.size-opt:hover { border-color: var(--accent); background: var(--accent-dim); }
+.size-opt.active { background: var(--accent-dim); border-color: var(--accent); box-shadow: 0 0 12px var(--accent-dim); }
+.size-opt.active .size-name { color: var(--accent); }
+.size-opt.active .size-desc { color: var(--accent); opacity: 0.7; }
+
+/* Sliders */
+.filter-row, .cluster-row { display: flex; align-items: center; gap: 0.75rem; }
+
+.filter-slider, .cluster-slider {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3px;
+  background: var(--border2);
+  border-radius: 2px;
+  outline: none;
+}
+.filter-slider::-webkit-slider-thumb,
+.cluster-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px; height: 15px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: var(--glow);
+  transition: box-shadow 0.2s;
+}
+.filter-val, .cluster-val {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.65rem;
+  color: var(--accent);
+  font-weight: 500;
+  min-width: 2.5rem;
+  text-align: right;
+}
+
+.slider-hint {
+  font-size: 0.6rem;
+  color: var(--muted2);
+  font-family: 'Fira Code', monospace;
+  margin-top: 0.2rem;
+}
+
+/* Run button */
+.run-btn {
+  width: 100%;
+  padding: 0.9rem 1.5rem;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #fff));
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Syne', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  box-shadow: 0 4px 20px var(--accent-dim), var(--glow);
+  position: relative;
+  overflow: hidden;
+}
+.run-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+}
+.run-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px var(--accent-dim), var(--glow);
+  filter: brightness(1.1);
+}
+.run-btn:active:not(:disabled) { transform: translateY(0); }
+.run-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; filter: none; }
+.run-btn .btn-icon { font-size: 1rem; }
+
+/* ── MAIN CONTENT ─────────────────────── */
+.main-content {
+  background: var(--bg2);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.terminal-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 1.4rem;
+  gap: 0.75rem;
+}
+
+.terminal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.terminal-title {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.6rem;
+  color: var(--muted);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.status-pip {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--border2);
+  display: inline-block;
+  transition: all 0.3s;
+}
+.status-pip.running {
+  background: #10d98a;
+  box-shadow: 0 0 8px #10d98a;
+  animation: pip-pulse 1.2s ease-in-out infinite;
+}
+.status-pip.done { background: #10d98a; box-shadow: 0 0 8px #10d98a; }
+.status-pip.error { background: #f87171; box-shadow: 0 0 8px #f87171; }
+@keyframes pip-pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(16,217,138,0.5); }
+  50% { box-shadow: 0 0 0 5px rgba(16,217,138,0); }
+}
+
+.job-id-label {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.58rem;
+  color: var(--muted2);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+}
+
+/* Terminal */
+.terminal-box {
+  background: #050709;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  flex: 1;
+  min-height: 300px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: inset 0 0 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
+  position: relative;
+}
+
+/* CRT scan line effect */
+.terminal-box::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.04) 2px,
+    rgba(0,0,0,0.04) 4px
+  );
+  pointer-events: none;
+  border-radius: 12px;
+}
+
+.terminal-bar {
+  background: rgba(255,255,255,0.03);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  padding: 0.55rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot.r { background: #ff5f57; box-shadow: 0 0 4px #ff5f5780; }
+.dot.y { background: #febc2e; box-shadow: 0 0 4px #febc2e80; }
+.dot.g { background: #28c840; box-shadow: 0 0 4px #28c84080; }
+.terminal-id { font-family: 'Fira Code', monospace; font-size: 0.56rem; color: #444; margin-left: auto; }
+
+.terminal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 1.2rem;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.66rem;
+  line-height: 1.8;
+  position: relative;
+  z-index: 1;
+}
+.terminal-body::-webkit-scrollbar { width: 3px; }
+.terminal-body::-webkit-scrollbar-thumb { background: #222; border-radius: 2px; }
+
+.log { color: #4a5568; animation: log-in 0.1s ease; }
+.log.ok   { color: #10d98a; }
+.log.er   { color: #f87171; }
+.log.hi   { color: #e2e8f0; }
+.log.warn { color: #fbbf24; }
+.log.blue { color: #60a5fa; }
+@keyframes log-in { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: translateX(0); } }
+.log-ts { color: #2a3040; margin-right: 0.6rem; }
+.cursor {
+  display: inline-block;
+  width: 6px; height: 13px;
+  background: var(--accent);
+  margin-left: 2px;
+  animation: blink 1s step-end infinite;
+  vertical-align: middle;
+  border-radius: 1px;
+  box-shadow: var(--glow);
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Progress */
+.progress-section {
+  padding: 1rem 1.4rem;
+  border-top: 1px solid var(--border);
+  background: rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.progress-info { flex: 1; }
+.progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.6rem;
+  color: var(--muted);
+  margin-bottom: 0.4rem;
+}
+.progress-pct { color: var(--accent); font-weight: 500; }
+.progress-track {
+  height: 3px;
+  background: var(--border2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #fff));
+  border-radius: 2px;
+  width: 0%;
+  transition: width 0.5s ease;
+  box-shadow: var(--glow);
+}
+
+/* ── RESULTS ─────────────────────────── */
+.results-section {
+  border-top: 1px solid var(--border);
+  padding: 1.5rem 1.4rem;
+  background: rgba(0,0,0,0.15);
+  display: none;
+  animation: fadein 0.4s ease;
+}
+.results-section.visible { display: block; }
+
+.results-headline {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text);
+}
+.results-headline span {
+  color: var(--accent);
+  font-size: 1.2rem;
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.2rem;
+}
+.stat-box {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 1rem 1rem;
+  text-align: center;
+  transition: border-color 0.2s;
+}
+.stat-box:hover { border-color: var(--accent); }
+.stat-num {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--accent);
+  text-shadow: var(--glow);
+}
+.stat-lbl {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.52rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.filter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.6rem;
+  background: rgba(16,217,138,0.08);
+  border: 1px solid rgba(16,217,138,0.25);
+  color: #10d98a;
+  padding: 0.3rem 0.8rem;
+  border-radius: 20px;
+  margin-bottom: 1rem;
+}
+
+/* Sentiment */
+.sentiment-section { margin-bottom: 1.2rem; }
+.sent-label {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.56rem;
+  color: var(--muted);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 0.6rem;
+}
+.sent-bar {
+  height: 6px;
+  display: flex;
+  border-radius: 4px;
+  overflow: hidden;
+  gap: 2px;
+}
+.s-p { background: #10d98a; transition: flex 0.9s cubic-bezier(0.4,0,0.2,1); box-shadow: 0 0 6px rgba(16,217,138,0.4); }
+.s-n { background: #f87171; transition: flex 0.9s cubic-bezier(0.4,0,0.2,1); box-shadow: 0 0 6px rgba(248,113,113,0.4); }
+.s-u { background: #334155; transition: flex 0.9s cubic-bezier(0.4,0,0.2,1); }
+.sent-nums {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.58rem;
+}
+.sp { color: #10d98a; } .sn { color: #f87171; } .su { color: var(--muted); }
+
+/* Domains */
+.domains-section { margin-bottom: 1.2rem; }
+.domain-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.domain-name {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.6rem;
+  color: var(--muted);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.domain-bar-wrap { flex: 2; height: 3px; background: var(--border2); border-radius: 2px; }
+.domain-bar { height: 100%; background: var(--accent); border-radius: 2px; box-shadow: var(--glow); }
+.domain-count {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.58rem;
+  color: var(--muted2);
+  min-width: 1.5rem;
+  text-align: right;
+}
+
+/* Contents box */
+.contents-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1rem;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.6rem;
+  line-height: 2;
+  color: var(--muted);
+}
+.contents-box strong { color: var(--accent); font-weight: 500; }
+
+/* Download button */
+.dl-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: var(--accent-dim);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s;
+  margin-top: 0.5rem;
+  color: var(--text);
+}
+.dl-btn:hover {
+  background: rgba(255,255,255,0.07);
+  box-shadow: var(--glow);
+  transform: translateY(-1px);
+}
+.dl-left { display: flex; align-items: center; gap: 0.85rem; }
+.dl-icon { font-size: 1.4rem; }
+.dl-title { font-weight: 700; font-size: 0.85rem; display: block; color: var(--text); }
+.dl-sub { font-family: 'Fira Code', monospace; font-size: 0.58rem; color: var(--muted); }
+.dl-arrow {
+  font-size: 1.1rem;
+  color: var(--accent);
+  background: var(--accent-dim);
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+}
+.dl-hint {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.56rem;
+  color: var(--muted2);
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
+.hidden { display: none !important; }
+
+/* ── FOOTER ─────────────────────────── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 0.8rem 2rem;
+  background: rgba(6,8,15,0.8);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.56rem;
+  color: var(--muted2);
+  position: relative;
+  z-index: 1;
+}
+footer span { display: flex; align-items: center; gap: 0.5rem; }
+
+/* ── RESPONSIVE ─────────────────────── */
+@media (max-width: 900px) {
+  .site-header { padding: 0 1rem; }
+  .workspace { grid-template-columns: 1fr; }
+  .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+  .tab { padding: 0.4rem 0.7rem; font-size: 0.62rem; }
+  .tab-fmt { display: none; }
+  .stat-row { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body class="mode-text">
+
+<header class="site-header">
+  <div class="brand">
+    <div class="brand-mark">DF</div>
+    <span class="brand-name">DataForge</span>
+    <span class="brand-ver">v5.0</span>
+  </div>
+
+  <div class="header-sep"></div>
+
+  <nav class="tab-nav">
+    <button class="tab tab-text active" onclick="switchTab('text',this)">
+      <span class="tab-icon">Tt</span>
+      Text
+      <span class="tab-fmt">CSV · JSON</span>
+    </button>
+    <button class="tab tab-image" onclick="switchTab('image',this)">
+      <span class="tab-icon">⬚</span>
+      Images
+      <span class="tab-fmt">JPG · PNG · WEBP</span>
+    </button>
+    <button class="tab tab-audio" onclick="switchTab('audio',this)">
+      <span class="tab-icon">♪</span>
+      Audio
+      <span class="tab-fmt">MP3 · WAV · OGG</span>
+    </button>
+    <button class="tab tab-video" onclick="switchTab('video',this)">
+      <span class="tab-icon">▷</span>
+      Video
+      <span class="tab-fmt">MP4 · WEBM · MOV</span>
+    </button>
+  </nav>
+
+  <div class="header-status">
+    <div class="hstatus-dot"></div>
+    local · localhost:5000
+  </div>
+</header>
+
+<!-- ══ TEXT ══ -->
+<div class="section active" id="s-text">
+<div class="workspace">
+  <aside class="sidebar">
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Topic</div>
+      <textarea class="topic-input" id="t-text" placeholder="Enter a topic, question, or keyword&#10;e.g. machine learning in healthcare"></textarea>
+      <div class="topic-chips">
+        <span class="chip" onclick="setT('t-text',this)">machine learning</span>
+        <span class="chip" onclick="setT('t-text',this)">climate change</span>
+        <span class="chip" onclick="setT('t-text',this)">blockchain</span>
+        <span class="chip" onclick="setT('t-text',this)">space exploration</span>
+        <span class="chip" onclick="setT('t-text',this)">AI in healthcare</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Output format</div>
+      <div class="fmt-grid">
+        <label class="fmt-check"><input type="checkbox" checked name="tf" value="csv"><span class="box"></span><span>CSV</span></label>
+        <label class="fmt-check"><input type="checkbox" checked name="tf" value="json"><span class="box"></span><span>JSON</span></label>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Scale</div>
+      <div class="size-row" id="sz-text">
+        <button class="size-opt" data-p="small" onclick="setSz('text',this)"><span class="size-name">S</span><span class="size-desc">15 sites<br>5 pg<br>~50 MB</span></button>
+        <button class="size-opt active" data-p="medium" onclick="setSz('text',this)"><span class="size-name">M</span><span class="size-desc">40 sites<br>15 pg<br>~500 MB</span></button>
+        <button class="size-opt" data-p="large" onclick="setSz('text',this)"><span class="size-name">L</span><span class="size-desc">80 sites<br>40 pg<br>~2 GB</span></button>
+        <button class="size-opt" data-p="xl" onclick="setSz('text',this)"><span class="size-name">XL</span><span class="size-desc">150 sites<br>80 pg<br>~5 GB</span></button>
+        <button class="size-opt" data-p="unlimited" onclick="setSz('text',this)"><span class="size-name">∞</span><span class="size-desc">500 sites<br>no limit</span></button>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Topic clusters <span class="lv" id="cv-text">5</span></div>
+      <div class="cluster-row">
+        <input type="range" class="cluster-slider" min="2" max="15" value="5" id="cl-text"
+               oninput="document.getElementById('cv-text').textContent=this.value"/>
+        <span class="cluster-val">2–15</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Relevance filter <span class="lv" id="rv-text">30%</span></div>
+      <div class="filter-row">
+        <input type="range" class="filter-slider" min="0" max="80" value="30" step="5" id="fl-text"
+               oninput="document.getElementById('rv-text').textContent=this.value+'%'"/>
+        <span class="filter-val">Strict</span>
+      </div>
+      <div class="slider-hint">Higher = fewer but more relevant results</div>
+    </div>
+
+    <button class="run-btn" id="rb-text" onclick="run('text')">
+      <span class="btn-icon">▶</span> Generate text dataset
+    </button>
+  </aside>
+
+  <main class="main-content">
+    <div class="terminal-wrap">
+      <div class="terminal-header">
+        <div class="terminal-title">
+          <span class="status-pip" id="pip-text"></span>
+          Pipeline log
+        </div>
+        <span class="job-id-label" id="job-text">idle</span>
+      </div>
+      <div class="terminal-box">
+        <div class="terminal-bar">
+          <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+          <span class="terminal-id" id="tl-text">dataforge:text</span>
+        </div>
+        <div class="terminal-body" id="tb-text">
+          <div class="log hi">DataForge v5 — Text dataset pipeline</div>
+          <div class="log blue">Scrapes articles → filters by relevance → sentiment labels → topic clusters</div>
+          <div class="log" style="color:#2a3040">Output: text_dataset.csv + text_dataset.json</div>
+          <div class="log"><span class="cursor"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="progress-section">
+      <div class="progress-info">
+        <div class="progress-meta">
+          <span id="pl-text">Ready to run</span>
+          <span class="progress-pct" id="pp-text">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="pf-text"></div></div>
+      </div>
+    </div>
+    <div class="results-section" id="res-text">
+      <div class="results-headline"><span>✓</span> Text dataset ready</div>
+      <div class="stat-row">
+        <div class="stat-box"><span class="stat-num" id="rv-text-p">—</span><span class="stat-lbl">Articles</span></div>
+        <div class="stat-box"><span class="stat-num" id="rv-text-w">—</span><span class="stat-lbl">Words</span></div>
+        <div class="stat-box"><span class="stat-num" id="rv-text-f">—</span><span class="stat-lbl">Filtered</span></div>
+        <div class="stat-box"><span class="stat-num" id="rv-text-s">—</span><span class="stat-lbl">File size</span></div>
+      </div>
+      <div class="filter-badge">✓ <span id="rv-text-fp">0</span> irrelevant pages blocked by relevance filter</div>
+      <div class="sentiment-section">
+        <div class="sent-label">Sentiment distribution</div>
+        <div class="sent-bar">
+          <div class="s-p" id="sp-text" style="flex:0"></div>
+          <div class="s-n" id="sn-text" style="flex:0"></div>
+          <div class="s-u" id="su-text" style="flex:1"></div>
+        </div>
+        <div class="sent-nums">
+          <span class="sp">Positive <span id="spp-t">—</span></span>
+          <span class="su">Neutral <span id="snup-t">—</span></span>
+          <span class="sn">Negative <span id="snp-t">—</span></span>
+        </div>
+      </div>
+      <div class="domains-section">
+        <div class="sent-label">Top domains</div>
+        <div id="dl-text"></div>
+      </div>
+      <div class="contents-box">
+        <strong>text_dataset.csv / .json</strong> — url, title, text, word_count, sentiment_label, sentiment_score, topic_cluster_id, topic_label, scraped_at
+      </div>
+      <a class="dl-btn" id="dlb-text" href="#" onclick="dlFile(event,'text')">
+        <div class="dl-left">
+          <span class="dl-icon">📄</span>
+          <div><span class="dl-title">Download text dataset</span><span class="dl-sub" id="dls-text">CSV + JSON — choose where to save</span></div>
+        </div>
+        <span class="dl-arrow">↓</span>
+      </a>
+      <div class="dl-hint">Enable "Ask where to save" in browser settings → choose your folder</div>
+    </div>
+  </main>
+</div>
+</div>
+
+<!-- ══ IMAGE ══ -->
+<div class="section" id="s-image">
+<div class="workspace">
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Topic — what images?</div>
+      <textarea class="topic-input" id="t-image" placeholder="Be specific — e.g. crop disease leaf spots&#10;or: satellite images deforestation&#10;or: chest X-ray scans"></textarea>
+      <div class="topic-chips">
+        <span class="chip" onclick="setT('t-image',this)">crop disease leaf</span>
+        <span class="chip" onclick="setT('t-image',this)">wildlife animals</span>
+        <span class="chip" onclick="setT('t-image',this)">medical X-ray</span>
+        <span class="chip" onclick="setT('t-image',this)">satellite imagery</span>
+        <span class="chip" onclick="setT('t-image',this)">architecture buildings</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Image formats</div>
+      <div class="fmt-grid">
+        <label class="fmt-check"><input type="checkbox" checked name="if" value=".jpg"><span class="box"></span><span>JPG</span></label>
+        <label class="fmt-check"><input type="checkbox" checked name="if" value=".png"><span class="box"></span><span>PNG</span></label>
+        <label class="fmt-check"><input type="checkbox" checked name="if" value=".webp"><span class="box"></span><span>WEBP</span></label>
+        <label class="fmt-check"><input type="checkbox" name="if" value=".gif"><span class="box"></span><span>GIF</span></label>
+        <label class="fmt-check"><input type="checkbox" name="if" value=".bmp"><span class="box"></span><span>BMP</span></label>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Scale</div>
+      <div class="size-row" id="sz-image">
+        <button class="size-opt" data-p="small" onclick="setSz('image',this)"><span class="size-name">S</span><span class="size-desc">~500<br>images</span></button>
+        <button class="size-opt active" data-p="medium" onclick="setSz('image',this)"><span class="size-name">M</span><span class="size-desc">~5K<br>images</span></button>
+        <button class="size-opt" data-p="large" onclick="setSz('image',this)"><span class="size-name">L</span><span class="size-desc">~20K<br>images</span></button>
+        <button class="size-opt" data-p="xl" onclick="setSz('image',this)"><span class="size-name">XL</span><span class="size-desc">~50K<br>images</span></button>
+        <button class="size-opt" data-p="unlimited" onclick="setSz('image',this)"><span class="size-name">∞</span><span class="size-desc">max</span></button>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Relevance filter <span class="lv" id="rv-image-v">30%</span></div>
+      <div class="filter-row">
+        <input type="range" class="filter-slider" min="0" max="80" value="30" step="5" id="fl-image"
+               oninput="document.getElementById('rv-image-v').textContent=this.value+'%'"/>
+        <span class="filter-val">Strict</span>
+      </div>
+      <div class="slider-hint">Blocks images unrelated to your topic</div>
+    </div>
+    <button class="run-btn" id="rb-image" onclick="run('image')">
+      <span class="btn-icon">⬚</span> Collect image dataset
+    </button>
+  </aside>
+  <main class="main-content">
+    <div class="terminal-wrap">
+      <div class="terminal-header">
+        <div class="terminal-title"><span class="status-pip" id="pip-image"></span>Image crawler log</div>
+        <span class="job-id-label" id="job-image">idle</span>
+      </div>
+      <div class="terminal-box">
+        <div class="terminal-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><span class="terminal-id" id="tl-image">dataforge:image</span></div>
+        <div class="terminal-body" id="tb-image">
+          <div class="log hi">DataForge v5 — Image dataset pipeline</div>
+          <div class="log blue">Searches DuckDuckGo + Google Images + Bing → filters by topic → downloads</div>
+          <div class="log" style="color:#2a3040">Output: images/ folder + image_dataset.csv + image_dataset.json</div>
+          <div class="log"><span class="cursor"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="progress-section">
+      <div class="progress-info">
+        <div class="progress-meta"><span id="pl-image">Ready</span><span class="progress-pct" id="pp-image">0%</span></div>
+        <div class="progress-track"><div class="progress-fill" id="pf-image"></div></div>
+      </div>
+    </div>
+    <div class="results-section" id="res-image">
+      <div class="results-headline"><span>✓</span> Image dataset ready</div>
+      <div class="stat-row">
+        <div class="stat-box"><span class="stat-num" id="rv-img-c">—</span><span class="stat-lbl">Images</span></div>
+        <div class="stat-box"><span class="stat-num" id="rv-img-p">—</span><span class="stat-lbl">Pages crawled</span></div>
+        <div class="stat-box"><span class="stat-num" id="rv-img-f">—</span><span class="stat-lbl">Filtered</span></div>
+        <div class="stat-box"><span class="stat-num" id="rv-img-s">—</span><span class="stat-lbl">ZIP size</span></div>
+      </div>
+      <div class="filter-badge">✓ <span id="rv-img-fp">0</span> irrelevant images blocked</div>
+      <div class="domains-section"><div class="sent-label">Top domains</div><div id="dl-image"></div></div>
+      <div class="contents-box">
+        <strong>images/</strong> — all downloaded .jpg .png .webp files<br>
+        <strong>image_dataset.csv / .json</strong> — file_url, filename, format, alt_text, page_url, domain
+      </div>
+      <a class="dl-btn" id="dlb-image" href="#" onclick="dlFile(event,'image')">
+        <div class="dl-left"><span class="dl-icon">🖼</span><div><span class="dl-title">Download image dataset</span><span class="dl-sub" id="dls-image">images/ folder + metadata — choose location</span></div></div>
+        <span class="dl-arrow">↓</span>
+      </a>
+      <div class="dl-hint">Enable "Ask where to save" in browser settings → choose your folder</div>
+    </div>
+  </main>
+</div>
+</div>
+
+<!-- ══ AUDIO ══ -->
+<div class="section" id="s-audio">
+<div class="workspace">
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Topic — what audio?</div>
+      <textarea class="topic-input" id="t-audio" placeholder="Be specific — e.g. bird calls forest&#10;or: speech recordings interviews&#10;or: ambient city sounds"></textarea>
+      <div class="topic-chips">
+        <span class="chip" onclick="setT('t-audio',this)">bird calls nature</span>
+        <span class="chip" onclick="setT('t-audio',this)">speech recordings</span>
+        <span class="chip" onclick="setT('t-audio',this)">music instruments</span>
+        <span class="chip" onclick="setT('t-audio',this)">ambient sounds</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Audio formats</div>
+      <div class="fmt-grid">
+        <label class="fmt-check"><input type="checkbox" checked name="af" value=".mp3"><span class="box"></span><span>MP3</span></label>
+        <label class="fmt-check"><input type="checkbox" checked name="af" value=".wav"><span class="box"></span><span>WAV</span></label>
+        <label class="fmt-check"><input type="checkbox" checked name="af" value=".ogg"><span class="box"></span><span>OGG</span></label>
+        <label class="fmt-check"><input type="checkbox" name="af" value=".flac"><span class="box"></span><span>FLAC</span></label>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Scale</div>
+      <div class="size-row" id="sz-audio">
+        <button class="size-opt" data-p="small" onclick="setSz('audio',this)"><span class="size-name">S</span><span class="size-desc">~50<br>files</span></button>
+        <button class="size-opt active" data-p="medium" onclick="setSz('audio',this)"><span class="size-name">M</span><span class="size-desc">~500<br>files</span></button>
+        <button class="size-opt" data-p="large" onclick="setSz('audio',this)"><span class="size-name">L</span><span class="size-desc">~2K<br>files</span></button>
+        <button class="size-opt" data-p="xl" onclick="setSz('audio',this)"><span class="size-name">XL</span><span class="size-desc">~5K<br>files</span></button>
+        <button class="size-opt" data-p="unlimited" onclick="setSz('audio',this)"><span class="size-name">∞</span><span class="size-desc">max</span></button>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Relevance filter <span class="lv" id="rv-audio-v">30%</span></div>
+      <div class="filter-row">
+        <input type="range" class="filter-slider" min="0" max="80" value="30" step="5" id="fl-audio"
+               oninput="document.getElementById('rv-audio-v').textContent=this.value+'%'"/>
+        <span class="filter-val">Strict</span>
+      </div>
+      <div class="slider-hint">Blocks audio files unrelated to your topic</div>
+    </div>
+    <button class="run-btn" id="rb-audio" onclick="run('audio')">
+      <span class="btn-icon">♪</span> Collect audio dataset
+    </button>
+  </aside>
+  <main class="main-content">
+    <div class="terminal-wrap">
+      <div class="terminal-header">
+        <div class="terminal-title"><span class="status-pip" id="pip-audio"></span>Audio crawler log</div>
+        <span class="job-id-label" id="job-audio">idle</span>
+      </div>
+      <div class="terminal-box">
+        <div class="terminal-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><span class="terminal-id" id="tl-audio">dataforge:audio</span></div>
+        <div class="terminal-body" id="tb-audio">
+          <div class="log hi">DataForge v5 — Audio dataset pipeline</div>
+          <div class="log blue">Searches Archive.org + FreeSound + open repos → filters → downloads MP3/WAV/OGG</div>
+          <div class="log" style="color:#2a3040">Output: audio/ folder + audio_dataset.csv + audio_dataset.json</div>
+          <div class="log"><span class="cursor"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="progress-section">
+      <div class="progress-info">
+        <div class="progress-meta"><span id="pl-audio">Ready</span><span class="progress-pct" id="pp-audio">0%</span></div>
+        <div class="progress-track"><div class="progress-fill" id="pf-audio"></div></div>
+      </div>
+    </div>
+    <div class="results-section" id="res-audio">
+      <div class="results-headline"><span>✓</span> Audio dataset ready</div>
+      <div class="stat-row">
+        <div class="stat-box"><span class="stat-num" id="rv-aud-c">—</span><span class="stat-lbl">Audio files</span></div>
+        <div class="stat-box"><span class="stat-num" id="rv-aud-p">—</span><span class="stat-lbl">Pages crawled</span></div>
+        <div class="stat-box"><span class="stat-num" id="rv-aud-f">—</span><span class="stat-lbl">Filtered</span></div>
+        <div class="stat-box"><span class="stat-num" id="rv-aud-s">—</span><span class="stat-lbl">ZIP size</span></div>
+      </div>
+      <div class="filter-badge">✓ <span id="rv-aud-fp">0</span> irrelevant audio files blocked</div>
+      <div class="domains-section"><div class="sent-label">Top domains</div><div id="dl-audio"></div></div>
+      <div class="contents-box">
+        <strong>audio/</strong> — all downloaded .mp3 .wav .ogg .flac files<br>
+        <strong>audio_dataset.csv / .json</strong> — file_url, filename, format, description, page_url, domain
+      </div>
+      <a class="dl-btn" id="dlb-audio" href="#" onclick="dlFile(event,'audio')">
+        <div class="dl-left"><span class="dl-icon">♪</span><div><span class="dl-title">Download audio dataset</span><span class="dl-sub" id="dls-audio">audio/ folder + metadata — choose location</span></div></div>
+        <span class="dl-arrow">↓</span>
+      </a>
+      <div class="dl-hint">Enable "Ask where to save" in browser settings → choose your folder</div>
+    </div>
+  </main>
+</div>
+</div>
+
+<!-- ══ VIDEO ══ -->
+<div class="section" id="s-video">
+<div class="workspace">
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Topic — what video?</div>
+      <textarea class="topic-input" id="t-video" placeholder="Be specific — e.g. drone footage rainforest&#10;or: cooking tutorial recipe&#10;or: news clips elections 2024"></textarea>
+      <div class="topic-chips">
+        <span class="chip" onclick="setT('t-video',this)">drone footage nature</span>
+        <span class="chip" onclick="setT('t-video',this)">documentary wildlife</span>
+        <span class="chip" onclick="setT('t-video',this)">sports highlights</span>
+        <span class="chip" onclick="setT('t-video',this)">news clips politics</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Video formats</div>
+      <div class="fmt-grid">
+        <label class="fmt-check"><input type="checkbox" checked name="vf" value=".mp4"><span class="box"></span><span>MP4</span></label>
+        <label class="fmt-check"><input type="checkbox" checked name="vf" value=".webm"><span class="box"></span><span>WEBM</span></label>
+        <label class="fmt-check"><input type="checkbox" name="vf" value=".avi"><span class="box"></span><span>AVI</span></label>
+        <label class="fmt-check"><input type="checkbox" name="vf" value=".mov"><span class="box"></span><span>MOV</span></label>
+        <label class="fmt-check"><input type="checkbox" name="vf" value=".mkv"><span class="box"></span><span>MKV</span></label>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Scale</div>
+      <div class="size-row" id="sz-video">
+        <button class="size-opt" data-p="small" onclick="setSz('video',this)"><span class="size-name">S</span><span class="size-desc">~20<br>files</span></button>
+        <button class="size-opt active" data-p="medium" onclick="setSz('video',this)"><span class="size-name">M</span><span class="size-desc">~200<br>files</span></button>
+        <button class="size-opt" data-p="large" onclick="setSz('video',this)"><span class="size-name">L</span><span class="size-desc">~1K<br>files</span></button>
+        <button class="size-opt" data-p="xl" onclick="setSz('video',this)"><span class="size-name">XL</span><span class="size-desc">~3K<br>files</span></button>
+        <button class="size-opt" data-p="unlimited" onclick="setSz('video',this)"><span class="size-name">∞</span><span class="size-desc">max</span></button>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Relevance filter <span class="lv" id="rv-video-v">30%</span></div>
+      <div class="filter-row">
+        <input type="range" class="filter-slider" min="0" max="80" value="30" step="5" id="fl-video"
+               oninput="document.getElementById('rv-video-v').textContent=this.value+'%'"/>
+        <span class="filter-val">Strict</span>
+      </div>
+      <div class="slider-hint">Blocks video files unrelated to your topic</div>
+    </div>
+    <button class="run-btn" id="rb-video" onclick="run('video')">
+      <span class="btn-icon">▷</span> Collect video dataset
+    </button>
+  </aside>
+  <main class="main-content">
+    <div class="terminal-wrap">
+      <div class="terminal-header">
+        <div class="terminal-title"><span class="status-pip" id="pip-video"></span>Video crawler log</div>
+        <span class="job-id-label" id="job-video">idle</span>
+      </div>
+      <div class="terminal-box">
+        <div class="terminal-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><span class="terminal-id" id="tl-video">dataforge:video</span></div>
+        <div class="terminal-body" id="tb-video">
+          <div class="log hi">DataForge v5 — Video dataset pipeline</div>
+          <div class="log blue">Searches Archive.org + video sites → filters by topic → downloads MP4/WEBM/MOV</div>
+          <div class="log" style="color:#2a3040">Output: videos/ folder + video_dataset.csv + video_dataset.json</div>
+          <div class="log"><span class="cursor"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="progress-section">
+      <div class="progress-info">
+        <div class="progress-meta"><span id="pl-video">Ready</span><span class="progress-pct" id="pp-video">0%</span></div>
+        <div class="progress-track"><div class="progress-fill" id="pf-video"></div></div>
+      </div>
+    </div>
+    <div class="results-section" id="res-video">
+      <div class="results-headline"><span>✓</span> Video dataset ready</div>
+      <div class="stat-row">
+        <div class="stat-box"><span class="stat-num" id="rv-vid-c">—</span><span class="stat-lbl">Video files</span></div>
+        <div class="stat-box"><span class="stat-num" id="rv-vid-p">—</span><span class="stat-lbl">Pages crawled</span></div>
+        <div class="stat-box"><span class="stat-num" id="rv-vid-f">—</span><span class="stat-lbl">Filtered</span></div>
+        <div class="stat-box"><span class="stat-num" id="rv-vid-s">—</span><span class="stat-lbl">ZIP size</span></div>
+      </div>
+      <div class="filter-badge">✓ <span id="rv-vid-fp">0</span> irrelevant video files blocked</div>
+      <div class="domains-section"><div class="sent-label">Top domains</div><div id="dl-video"></div></div>
+      <div class="contents-box">
+        <strong>videos/</strong> — all downloaded .mp4 .webm .mov files<br>
+        <strong>video_dataset.csv / .json</strong> — file_url, filename, format, description, page_url, domain
+      </div>
+      <a class="dl-btn" id="dlb-video" href="#" onclick="dlFile(event,'video')">
+        <div class="dl-left"><span class="dl-icon">▷</span><div><span class="dl-title">Download video dataset</span><span class="dl-sub" id="dls-video">videos/ folder + metadata — choose location</span></div></div>
+        <span class="dl-arrow">↓</span>
+      </a>
+      <div class="dl-hint">Enable "Ask where to save" in browser settings → choose your folder</div>
+    </div>
+  </main>
+</div>
+</div>
+
+<footer>
+  <span>DataForge v5.0 · AI Dataset Generation Platform · Runs locally</span>
+  <span>Text · Images · Audio · Video</span>
+</footer>
+
+<script>
+const S = {
+  text:  { preset:'medium', jobId:null, poll:null, seen:0 },
+  image: { preset:'medium', jobId:null, poll:null, seen:0 },
+  audio: { preset:'medium', jobId:null, poll:null, seen:0 },
+  video: { preset:'medium', jobId:null, poll:null, seen:0 },
+};
+
+const LABELS = {
+  text:  { run:'▶ Generate text dataset',   busy:'Scraping text...' },
+  image: { run:'⬚ Collect image dataset',   busy:'Downloading images...' },
+  audio: { run:'♪ Collect audio dataset',   busy:'Downloading audio...' },
+  video: { run:'▷ Collect video dataset',   busy:'Downloading video...' },
+};
+
+const ICONS = {text:'▶', image:'⬚', audio:'♪', video:'▷'};
+
+function switchTab(mode, btn) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('s-'+mode).classList.add('active');
+  document.body.className = 'mode-'+mode;
+}
+
+function setT(id, el) { document.getElementById(id).value = el.textContent; }
+
+function setSz(mode, btn) {
+  document.querySelectorAll('#sz-'+mode+' .size-opt').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  S[mode].preset = btn.dataset.p;
+}
+
+function logClass(msg) {
+  if (msg.includes('✅') || msg.includes('Done') || msg.includes('🎉')) return 'ok';
+  if (msg.includes('❌') || msg.includes('Error') || msg.includes('error')) return 'er';
+  if (msg.includes('🚀') || msg.includes('DataForge') || msg.includes('Pipeline')) return 'hi';
+  if (msg.includes('⚠️') || msg.includes('blocked') || msg.includes('filter')) return 'warn';
+  if (msg.includes('🧠') || msg.includes('Query') || msg.includes('keyword')) return 'blue';
+  return '';
+}
+
+function addLog(mode, entry) {
+  const b = document.getElementById('tb-'+mode);
+  const cur = b.querySelector('.log:last-child .cursor');
+  if (cur) cur.parentElement.remove();
+  const d = document.createElement('div');
+  d.className = 'log ' + logClass(entry.msg);
+  d.innerHTML = `<span class="log-ts">${entry.ts}</span>${entry.msg}`;
+  b.appendChild(d);
+  const cl = document.createElement('div');
+  cl.className = 'log';
+  cl.innerHTML = '<span class="cursor"></span>';
+  b.appendChild(cl);
+  b.scrollTop = b.scrollHeight;
+}
+
+async function run(mode) {
+  const topic = document.getElementById('t-'+mode).value.trim();
+  if (!topic) { alert('Please enter a topic.'); return; }
+
+  const btn = document.getElementById('rb-'+mode);
+  btn.disabled = true;
+  btn.innerHTML = `<span class="btn-icon">⏳</span> ${LABELS[mode].busy}`;
+
+  document.getElementById('res-'+mode).classList.remove('visible');
+  document.getElementById('pf-'+mode).style.width = '0%';
+  document.getElementById('pp-'+mode).textContent = '0%';
+  S[mode].seen = 0;
+
+  const tb = document.getElementById('tb-'+mode);
+  tb.innerHTML = `<div class="log hi">▶ Starting ${mode} pipeline...</div><div class="log"><span class="cursor"></span></div>`;
+
+  const fmtMap = { text:'tf', image:'if', audio:'af', video:'vf' };
+  const fmts = [...document.querySelectorAll(`input[name="${fmtMap[mode]}"]:checked`)].map(i=>i.value);
+  const textFmts = [...document.querySelectorAll('input[name="tf"]:checked')].map(i=>i.value);
+  const minRelevance = parseInt(document.getElementById('fl-'+mode)?.value || 30) / 100;
+  const clusters = parseInt(document.getElementById('cl-text')?.value || 5);
+
+  const res = await fetch('/api/start', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      topic, mode,
+      size_preset: S[mode].preset,
+      num_clusters: clusters,
+      delay: 0.3,
+      formats: fmts,
+      text_formats: textFmts,
+      min_relevance: minRelevance,
+    })
+  });
+
+  const data = await res.json();
+  if (data.error) {
+    alert(data.error);
+    btn.disabled = false;
+    btn.innerHTML = `<span class="btn-icon">${ICONS[mode]}</span> ${LABELS[mode].run}`;
+    return;
+  }
+
+  S[mode].jobId = data.job_id;
+  document.getElementById('pip-'+mode).className = 'status-pip running';
+  document.getElementById('tl-'+mode).textContent = 'job: '+data.job_id;
+  document.getElementById('job-'+mode).textContent = data.job_id;
+
+  if (S[mode].poll) clearInterval(S[mode].poll);
+  S[mode].poll = setInterval(() => poll(mode), 1500);
+}
+
+async function poll(mode) {
+  const jid = S[mode].jobId;
+  if (!jid) return;
+  try {
+    const r = await fetch('/api/status/'+jid);
+    const d = await r.json();
+
+    d.logs.slice(S[mode].seen).forEach(e => addLog(mode, e));
+    S[mode].seen = d.logs.length;
+
+    const pct = d.progress || 0;
+    document.getElementById('pf-'+mode).style.width = pct+'%';
+    document.getElementById('pp-'+mode).textContent = pct+'%';
+    document.getElementById('pl-'+mode).textContent = d.scraped ? `${d.scraped} pages crawled` : 'Discovering sites...';
+
+    if (d.status === 'done') {
+      clearInterval(S[mode].poll);
+      document.getElementById('pip-'+mode).className = 'status-pip done';
+      document.getElementById('tl-'+mode).textContent = 'complete';
+      const btn = document.getElementById('rb-'+mode);
+      btn.disabled = false;
+      btn.innerHTML = `<span class="btn-icon">${ICONS[mode]}</span> ${LABELS[mode].run}`;
+      showResults(mode, d.stats, d.filename);
+    } else if (d.status === 'error') {
+      clearInterval(S[mode].poll);
+      document.getElementById('pip-'+mode).className = 'status-pip error';
+      document.getElementById('tl-'+mode).textContent = 'error';
+      const btn = document.getElementById('rb-'+mode);
+      btn.disabled = false;
+      btn.innerHTML = `<span class="btn-icon">${ICONS[mode]}</span> ${LABELS[mode].run}`;
+    }
+  } catch(e) { console.error(e); }
+}
+
+function fmtSize(mb) {
+  if (!mb) return '0 MB';
+  return mb >= 1000 ? (mb/1024).toFixed(2)+' GB' : mb.toFixed(1)+' MB';
+}
+
+function showResults(mode, stats, filename) {
+  if (!stats) return;
+  document.getElementById('res-'+mode).classList.add('visible');
+
+  if (mode === 'text') {
+    document.getElementById('rv-text-p').textContent = (stats.pages||0).toLocaleString();
+    document.getElementById('rv-text-w').textContent = ((stats.words||0)/1000).toFixed(1)+'K';
+    document.getElementById('rv-text-f').textContent = (stats.filtered||0).toLocaleString();
+    document.getElementById('rv-text-s').textContent = fmtSize(stats.size_mb);
+    document.getElementById('rv-text-fp').textContent = stats.filtered||0;
+    const tot = (stats.sentiment_pos||0)+(stats.sentiment_neg||0)+(stats.sentiment_neu||0);
+    const pF=tot?stats.sentiment_pos/tot:0, nF=tot?stats.sentiment_neg/tot:0, uF=tot?stats.sentiment_neu/tot:0;
+    setTimeout(()=>{
+      document.getElementById('sp-text').style.flex = pF;
+      document.getElementById('sn-text').style.flex = nF;
+      document.getElementById('su-text').style.flex = uF || 0.01;
+    }, 100);
+    document.getElementById('spp-t').textContent = Math.round(pF*100)+'%';
+    document.getElementById('snp-t').textContent = Math.round(nF*100)+'%';
+    document.getElementById('snup-t').textContent = Math.round(uF*100)+'%';
+    renderDoms('dl-text', stats.top_domains);
+    document.getElementById('dls-text').textContent = fmtSize(stats.zip_mb||stats.size_mb)+' ZIP';
+  } else if (mode === 'image') {
+    document.getElementById('rv-img-c').textContent = (stats.images||0).toLocaleString();
+    document.getElementById('rv-img-p').textContent = (stats.pages||0).toLocaleString();
+    document.getElementById('rv-img-f').textContent = (stats.filtered||0).toLocaleString();
+    document.getElementById('rv-img-s').textContent = fmtSize(stats.zip_mb||stats.size_mb);
+    document.getElementById('rv-img-fp').textContent = stats.filtered||0;
+    renderDoms('dl-image', stats.top_domains);
+    document.getElementById('dls-image').textContent = fmtSize(stats.zip_mb||stats.size_mb)+' ZIP';
+  } else if (mode === 'audio') {
+    document.getElementById('rv-aud-c').textContent = (stats.audio_files||0).toLocaleString();
+    document.getElementById('rv-aud-p').textContent = (stats.pages||0).toLocaleString();
+    document.getElementById('rv-aud-f').textContent = (stats.filtered||0).toLocaleString();
+    document.getElementById('rv-aud-s').textContent = fmtSize(stats.zip_mb||stats.size_mb);
+    document.getElementById('rv-aud-fp').textContent = stats.filtered||0;
+    renderDoms('dl-audio', stats.top_domains);
+    document.getElementById('dls-audio').textContent = fmtSize(stats.zip_mb||stats.size_mb)+' ZIP';
+  } else if (mode === 'video') {
+    document.getElementById('rv-vid-c').textContent = (stats.video_files||0).toLocaleString();
+    document.getElementById('rv-vid-p').textContent = (stats.pages||0).toLocaleString();
+    document.getElementById('rv-vid-f').textContent = (stats.filtered||0).toLocaleString();
+    document.getElementById('rv-vid-s').textContent = fmtSize(stats.zip_mb||stats.size_mb);
+    document.getElementById('rv-vid-fp').textContent = stats.filtered||0;
+    renderDoms('dl-video', stats.top_domains);
+    document.getElementById('dls-video').textContent = fmtSize(stats.zip_mb||stats.size_mb)+' ZIP';
+  }
+
+  if (filename) document.getElementById('dlb-'+mode).dataset.fn = filename;
+}
+
+function renderDoms(elId, domains) {
+  const el = document.getElementById(elId);
+  el.innerHTML = '';
+  const sorted = Object.entries(domains||{}).sort((a,b)=>b[1]-a[1]);
+  const max = sorted[0]?.[1] || 1;
+  sorted.forEach(([d,c]) => {
+    el.innerHTML += `<div class="domain-row">
+      <span class="domain-name">${d}</span>
+      <div class="domain-bar-wrap"><div class="domain-bar" style="width:${Math.round(c/max*100)}%"></div></div>
+      <span class="domain-count">${c}</span>
+    </div>`;
+  });
+}
+
+function dlFile(e, mode) {
+  e.preventDefault();
+  const jid = S[mode].jobId;
+  if (!jid) return;
+  const a = document.createElement('a');
+  a.href = '/api/download/'+jid;
+  a.download = document.getElementById('dlb-'+mode).dataset.fn || 'dataset.zip';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+</script>
+</body>
+</html>
