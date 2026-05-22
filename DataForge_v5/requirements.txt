@@ -10,4 +10,4 @@ feedparser>=6.0.0
 lxml>=4.9.0
 ddgs>=7.0.0
 newspaper3k>=0.2.8
-v
+gunicorn
